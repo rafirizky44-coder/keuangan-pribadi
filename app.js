@@ -1,0 +1,135 @@
+// Isi konfigurasi ini setelah membuat project Supabase baru.
+const SUPABASE_URL = "https://bjyhnkrlgsbkggizkkgy.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_ELsUCnG-nCBEfcBtTIdTmw_7JotSLfD";
+
+const DEFAULT_BUDGETS = [
+  ["Pengeluaran pasangan",500000],["Makan",700000],["Bensin",350000],
+  ["Internet",65000],["Pakan hewan",150000],["Kewajiban fleksibel",350000],
+  ["Tabungan",150000],["Dana darurat",100000],["Kebutuhan pribadi",50000],
+  ["Admin bank dan parkir",50000],["Infak",20000],["Cadangan fleksibel",28300]
+];
+const EXPENSE_CATEGORIES = DEFAULT_BUDGETS.map(x=>x[0]);
+const INCOME_CATEGORIES = ["Gaji","Pendapatan tambahan","Pengembalian dana","Pemasukan lainnya"];
+const $ = id => document.getElementById(id);
+const rupiah = n => new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n)||0);
+let supabase = null, mode = "login", transactions = [], budgets = DEFAULT_BUDGETS.map(([name,amount])=>({name,amount}));
+let channel = null;
+
+function setStatus(text,online=false){$("connectionStatus").textContent=text;$("connectionStatus").classList.toggle("online",online)}
+function showAuth(){ $("authView").classList.remove("hidden");$("dashboardView").classList.add("hidden");$("logoutBtn").classList.add("hidden"); }
+function showDashboard(user){$("authView").classList.add("hidden");$("dashboardView").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");$("welcomeEmail").textContent=user.email||"Akun Anda";}
+
+function updateCategoryOptions(){
+  const list=$("type").value==="income"?INCOME_CATEGORIES:EXPENSE_CATEGORIES;
+  $("category").innerHTML=list.map(x=>`<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join("");
+}
+function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function selectedMonth(){return $("monthPicker").value||new Date().toISOString().slice(0,7)}
+function monthTransactions(){return transactions.filter(t=>String(t.transaction_date).slice(0,7)===selectedMonth())}
+
+async function loadTransactions(){
+  if(!supabase)return;
+  const {data,error}=await supabase.from("transactions").select("*").order("transaction_date",{ascending:false}).order("created_at",{ascending:false}).limit(250);
+  if(error){console.error(error);$("transactionMessage").textContent="Gagal memuat transaksi: "+error.message;return;}
+  transactions=data||[];render();
+}
+async function loadBudgets(){
+  if(!supabase)return;
+  const {data,error}=await supabase.from("monthly_budgets").select("*").eq("month",selectedMonth()).maybeSingle();
+  if(error){console.error(error);return;}
+  if(data&&Array.isArray(data.items))budgets=data.items;
+  else budgets=DEFAULT_BUDGETS.map(([name,amount])=>({name,amount}));
+  renderBudgets();
+}
+function render(){
+  const list=monthTransactions();
+  const income=list.filter(t=>t.type==="income").reduce((s,t)=>s+Number(t.amount),0);
+  const expense=list.filter(t=>t.type==="expense").reduce((s,t)=>s+Number(t.amount),0);
+  $("incomeTotal").textContent=rupiah(income);$("expenseTotal").textContent=rupiah(expense);
+  $("balanceTotal").textContent=rupiah(income-expense);
+  $("budgetTotal").textContent=rupiah(budgets.reduce((s,b)=>s+Number(b.amount),0));
+  const rows=[...list].sort((a,b)=>new Date(b.transaction_date)-new Date(a.transaction_date));
+  $("transactionRows").innerHTML=rows.length?rows.map(t=>`<tr>
+    <td>${new Date(t.transaction_date+"T00:00:00").toLocaleDateString("id-ID",{day:"2-digit",month:"short",year:"numeric"})}</td>
+    <td>${t.type==="income"?"Pemasukan":"Pengeluaran"}</td><td>${escapeHtml(t.category)}</td>
+    <td>${escapeHtml(t.note||"—")}</td>
+    <td class="align-right ${t.type==="income"?"amount-income":"amount-expense"}">${t.type==="income"?"+":"−"} ${rupiah(t.amount)}</td>
+    <td><button class="delete-btn" data-delete="${t.id}" aria-label="Hapus transaksi">Hapus</button></td></tr>`).join(""):`<tr><td colspan="6" class="empty">Belum ada transaksi pada periode ini.</td></tr>`;
+  renderBudgets();
+}
+function renderBudgets(){
+  const total=budgets.reduce((s,b)=>s+Number(b.amount||0),0);
+  $("budgetSum").textContent=rupiah(total);$("budgetTotal").textContent=rupiah(total);
+  $("budgetList").innerHTML=budgets.map(b=>`<div class="budget-item"><span>${escapeHtml(b.name)}</span><strong>${rupiah(b.amount)}</strong><div class="budget-track"><i style="width:${total?Math.max(1,Number(b.amount)/total*100):0}%"></i></div></div>`).join("");
+}
+function openBudgetEditor(){
+  $("budgetInputs").innerHTML=budgets.map((b,i)=>`<div><label for="budget-${i}">${escapeHtml(b.name)}</label><input id="budget-${i}" data-budget-index="${i}" type="number" min="0" step="1000" value="${Number(b.amount)}"></div>`).join("");
+  $("dialogBudgetSum").textContent=rupiah(budgets.reduce((s,b)=>s+Number(b.amount),0));
+  $("budgetDialog").showModal();
+}
+async function saveBudgets(){
+  const items=budgets.map((b,i)=>({...b,amount:Math.max(0,Number($(`budget-${i}`).value)||0)}));
+  const total=items.reduce((s,b)=>s+b.amount,0);
+  const {data:{user}}=await supabase.auth.getUser();
+  const {error}=await supabase.from("monthly_budgets").upsert({user_id:user.id,month:selectedMonth(),items,total_amount:total},{onConflict:"user_id,month"});
+  if(error){$("budgetMessage").textContent=error.message;return false;}
+  budgets=items;renderBudgets();$("budgetDialog").close();return true;
+}
+async function handleAuth(event){
+  event.preventDefault();$("authMessage").textContent="";
+  const email=$("email").value.trim(),password=$("password").value;
+  $("authSubmit").disabled=true;
+  try{
+    const result=mode==="signup"?await supabase.auth.signUp({email,password}):await supabase.auth.signInWithPassword({email,password});
+    if(result.error)throw result.error;
+    if(mode==="signup"&&!result.data.session){$("authMessage").style.color="var(--green)";$("authMessage").textContent="Akun dibuat. Periksa email untuk konfirmasi, lalu masuk.";return;}
+    if(result.data.user){await enterApp(result.data.user);}
+  }catch(e){$("authMessage").style.color="var(--red)";$("authMessage").textContent=e.message;}
+  finally{$("authSubmit").disabled=false;}
+}
+async function enterApp(user){
+  showDashboard(user);setStatus("Tersinkronisasi",true);
+  $("transactionDate").value=new Date().toISOString().slice(0,10);
+  await loadBudgets();await loadTransactions();
+  if(channel)await supabase.removeChannel(channel);
+  channel=supabase.channel("user-transactions").on("postgres_changes",{event:"*",schema:"public",table:"transactions",filter:`user_id=eq.${user.id}`},()=>loadTransactions()).subscribe();
+}
+async function addTransaction(e){
+  e.preventDefault();$("transactionMessage").textContent="";
+  const {data:{user}}=await supabase.auth.getUser();
+  const payload={user_id:user.id,type:$("type").value,amount:Number($("amount").value),category:$("category").value,note:$("note").value.trim(),transaction_date:$("transactionDate").value};
+  const {error}=await supabase.from("transactions").insert(payload);
+  if(error){$("transactionMessage").textContent=error.message;return;}
+  $("amount").value="";$("note").value="";$("transactionMessage").style.color="var(--green)";$("transactionMessage").textContent="Transaksi berhasil disimpan.";
+  await loadTransactions();
+}
+async function deleteTransaction(id){
+  if(!confirm("Hapus transaksi ini?"))return;
+  const {error}=await supabase.from("transactions").delete().eq("id",id);
+  if(error){alert("Tidak dapat menghapus: "+error.message);return;}
+  await loadTransactions();
+}
+async function init(){
+  $("monthPicker").value=new Date().toISOString().slice(0,7);
+  $("type").addEventListener("change",updateCategoryOptions);updateCategoryOptions();
+  document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>{
+    mode=btn.dataset.mode;document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===btn));
+    $("authSubmit").textContent=mode==="signup"?"Buat akun":"Masuk";
+    $("password").autocomplete=mode==="signup"?"new-password":"current-password";
+    $("authMessage").textContent="";
+  }));
+  $("authForm").addEventListener("submit",handleAuth);$("transactionForm").addEventListener("submit",addTransaction);
+  $("editBudgetBtn").addEventListener("click",openBudgetEditor);$("refreshBtn").addEventListener("click",async()=>{await loadBudgets();await loadTransactions();});
+  $("monthPicker").addEventListener("change",async()=>{await loadBudgets();await loadTransactions();});
+  $("transactionRows").addEventListener("click",e=>{const id=e.target.dataset.delete;if(id)deleteTransaction(id);});
+  $("budgetForm").addEventListener("submit",async e=>{if(e.submitter?.value==="save"){e.preventDefault();await saveBudgets();}});
+  $("budgetInputs").addEventListener("input",()=>{const total=[...$("budgetInputs").querySelectorAll("input")].reduce((s,x)=>s+(Number(x.value)||0),0);$("dialogBudgetSum").textContent=rupiah(total);});
+  $("logoutBtn").addEventListener("click",async()=>{if(channel)await supabase.removeChannel(channel);await supabase.auth.signOut();transactions=[];showAuth();setStatus("Keluar");});
+  if(!SUPABASE_URL.startsWith("https://")||SUPABASE_ANON_KEY.startsWith("ISI_")){setStatus("Menunggu konfigurasi");$("authMessage").textContent="Hubungkan aplikasi ke Supabase terlebih dahulu (lihat README).";return;}
+  supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+  const {data:{session}}=await supabase.auth.getSession();
+  if(session)await enterApp(session.user);else{showAuth();setStatus("Siap masuk");}
+  supabase.auth.onAuthStateChange(async(event,session)=>{if(event==="SIGNED_IN"&&session)await enterApp(session.user);});
+}
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.warn));
+init();

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172b4d">
+  <meta name="description" content="Aplikasi keuangan pribadi untuk mencatat transaksi, mengatur anggaran, dan memantau tabungan.">
+  <title>Keuangan Pribadi</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">K</div>
+        <div><strong>Keuangan Pribadi</strong><small>Kelola uang dengan lebih terarah</small></div>
+      </div>
+      <div class="top-actions">
+        <span id="connectionStatus" class="status-pill">Belum terhubung</span>
+        <button id="logoutBtn" class="button button-quiet hidden">Keluar</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="authView" class="auth-layout">
+        <div class="welcome-panel">
+          <span class="eyebrow">RUANG KEUANGAN ANDA</span>
+          <h1>Keuangan lebih tertata, keputusan lebih tenang.</h1>
+          <p>Catat transaksi, kendalikan anggaran, dan pantau tujuan keuangan dari HP maupun laptop.</p>
+          <div class="welcome-points">
+            <span>✓ Sinkronisasi antarperangkat</span>
+            <span>✓ Anggaran fleksibel</span>
+            <span>✓ Data pribadi per akun</span>
+          </div>
+        </div>
+        <div class="auth-card">
+          <div class="auth-tabs">
+            <button class="tab active" data-mode="login">Masuk</button>
+            <button class="tab" data-mode="signup">Buat akun</button>
+          </div>
+          <form id="authForm">
+            <label for="email">Email</label>
+            <input id="email" type="email" autocomplete="email" placeholder="nama@email.com" required>
+            <label for="password">Kata sandi</label>
+            <input id="password" type="password" autocomplete="current-password" minlength="8" placeholder="Minimal 8 karakter" required>
+            <button id="authSubmit" class="button button-primary full" type="submit">Masuk</button>
+            <p id="authMessage" class="form-message" aria-live="polite"></p>
+          </form>
+          <p class="fine-print">Akun digunakan untuk menjaga agar data keuangan Anda tidak tercampur dengan pengguna lain.</p>
+        </div>
+      </section>
+
+      <section id="dashboardView" class="hidden">
+        <div class="page-heading">
+          <div><span class="eyebrow">RINGKASAN KEUANGAN</span><h1>Dashboard</h1><p id="welcomeEmail" class="muted"></p></div>
+          <div class="month-control"><label for="monthPicker">Periode</label><input id="monthPicker" type="month"></div>
+        </div>
+
+        <section class="summary-grid">
+          <article class="summary-card summary-main"><span>Total pemasukan</span><strong id="incomeTotal">Rp0</strong><small>Periode terpilih</small></article>
+          <article class="summary-card"><span>Total pengeluaran</span><strong id="expenseTotal">Rp0</strong><small>Periode terpilih</small></article>
+          <article class="summary-card"><span>Selisih kas</span><strong id="balanceTotal">Rp0</strong><small>Pemasukan dikurangi pengeluaran</small></article>
+          <article class="summary-card"><span>Anggaran bulanan</span><strong id="budgetTotal">Rp2.513.300</strong><small>Anggaran awal, dapat diubah</small></article>
+        </section>
+
+        <div class="content-grid">
+          <section class="panel">
+            <div class="panel-heading"><div><h2>Tambah transaksi</h2><p>Catat pemasukan atau pengeluaran</p></div></div>
+            <form id="transactionForm" class="transaction-form">
+              <div class="field-row">
+                <div><label for="type">Jenis</label><select id="type"><option value="expense">Pengeluaran</option><option value="income">Pemasukan</option></select></div>
+                <div><label for="amount">Nominal (Rp)</label><input id="amount" type="number" min="1" step="1" placeholder="25000" required></div>
+              </div>
+              <div><label for="category">Kategori</label><select id="category"></select></div>
+              <div><label for="note">Catatan</label><input id="note" type="text" maxlength="120" placeholder="Contoh: makan siang"></div>
+              <div><label for="transactionDate">Tanggal</label><input id="transactionDate" type="date" required></div>
+              <button class="button button-primary full" type="submit">Simpan transaksi</button>
+              <p id="transactionMessage" class="form-message" aria-live="polite"></p>
+            </form>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading"><div><h2>Anggaran awal</h2><p>Alokasi bulanan yang dapat disesuaikan</p></div><button id="editBudgetBtn" class="button button-outline">Ubah</button></div>
+            <div id="budgetList" class="budget-list"></div>
+            <div class="budget-footer"><span>Total alokasi</span><strong id="budgetSum">Rp2.513.300</strong></div>
+          </section>
+        </div>
+
+        <section class="panel transactions-panel">
+          <div class="panel-heading"><div><h2>Transaksi terbaru</h2><p>Data tersimpan pada akun Anda</p></div><button id="refreshBtn" class="button button-outline">Muat ulang</button></div>
+          <div class="table-wrap">
+            <table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Kategori</th><th>Catatan</th><th class="align-right">Nominal</th><th></th></tr></thead><tbody id="transactionRows"><tr><td colspan="6" class="empty">Belum ada transaksi.</td></tr></tbody></table>
+          </div>
+        </section>
+        <p class="footer-note">Tahap 1 · Akun, pencatatan transaksi, dan ringkasan dasar. Fitur lanjutan akan ditambahkan bertahap.</p>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="budgetDialog" class="budget-dialog">
+    <form method="dialog" id="budgetForm">
+      <div class="panel-heading"><div><h2>Atur anggaran bulanan</h2><p>Masukkan nominal untuk setiap kategori</p></div><button class="icon-button" value="cancel" aria-label="Tutup">×</button></div>
+      <div id="budgetInputs" class="budget-inputs"></div>
+      <div class="dialog-total"><span>Total anggaran</span><strong id="dialogBudgetSum">Rp0</strong></div>
+      <button id="saveBudgetBtn" class="button button-primary full" value="save" type="submit">Simpan anggaran</button>
+      <p id="budgetMessage" class="form-message"></p>
+    </form>
+  </dialog>
+  <script src="./app.js"></script>
+</body>
+</html>
