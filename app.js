@@ -12,7 +12,7 @@ const EXPENSE_CATEGORIES = DEFAULT_BUDGETS.map(x=>x[0]);
 const INCOME_CATEGORIES = ["Gaji","Pendapatan tambahan","Pengembalian dana","Pemasukan lainnya"];
 const $ = id => document.getElementById(id);
 const rupiah = n => new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n)||0);
-let supabase = null, mode = "login", transactions = [], budgets = DEFAULT_BUDGETS.map(([name,amount])=>({name,amount}));
+let supabaseClient = null, mode = "login", transactions = [], budgets = DEFAULT_BUDGETS.map(([name,amount])=>({name,amount}));
 let channel = null;
 
 function setStatus(text,online=false){$("connectionStatus").textContent=text;$("connectionStatus").classList.toggle("online",online)}
@@ -28,14 +28,14 @@ function selectedMonth(){return $("monthPicker").value||new Date().toISOString()
 function monthTransactions(){return transactions.filter(t=>String(t.transaction_date).slice(0,7)===selectedMonth())}
 
 async function loadTransactions(){
-  if(!supabase)return;
-  const {data,error}=await supabase.from("transactions").select("*").order("transaction_date",{ascending:false}).order("created_at",{ascending:false}).limit(250);
+  if(!supabaseClient)return;
+  const {data,error}=await supabaseClient.from("transactions").select("*").order("transaction_date",{ascending:false}).order("created_at",{ascending:false}).limit(250);
   if(error){console.error(error);$("transactionMessage").textContent="Gagal memuat transaksi: "+error.message;return;}
   transactions=data||[];render();
 }
 async function loadBudgets(){
-  if(!supabase)return;
-  const {data,error}=await supabase.from("monthly_budgets").select("*").eq("month",selectedMonth()).maybeSingle();
+  if(!supabaseClient)return;
+  const {data,error}=await supabaseClient.from("monthly_budgets").select("*").eq("month",selectedMonth()).maybeSingle();
   if(error){console.error(error);return;}
   if(data&&Array.isArray(data.items))budgets=data.items;
   else budgets=DEFAULT_BUDGETS.map(([name,amount])=>({name,amount}));
@@ -70,8 +70,8 @@ function openBudgetEditor(){
 async function saveBudgets(){
   const items=budgets.map((b,i)=>({...b,amount:Math.max(0,Number($(`budget-${i}`).value)||0)}));
   const total=items.reduce((s,b)=>s+b.amount,0);
-  const {data:{user}}=await supabase.auth.getUser();
-  const {error}=await supabase.from("monthly_budgets").upsert({user_id:user.id,month:selectedMonth(),items,total_amount:total},{onConflict:"user_id,month"});
+  const {data:{user}}=await supabaseClient.auth.getUser();
+  const {error}=await supabaseClient.from("monthly_budgets").upsert({user_id:user.id,month:selectedMonth(),items,total_amount:total},{onConflict:"user_id,month"});
   if(error){$("budgetMessage").textContent=error.message;return false;}
   budgets=items;renderBudgets();$("budgetDialog").close();return true;
 }
@@ -80,7 +80,7 @@ async function handleAuth(event){
   const email=$("email").value.trim(),password=$("password").value;
   $("authSubmit").disabled=true;
   try{
-    const result=mode==="signup"?await supabase.auth.signUp({email,password}):await supabase.auth.signInWithPassword({email,password});
+    const result=mode==="signup"?await supabaseClient.auth.signUp({email,password}):await supabaseClient.auth.signInWithPassword({email,password});
     if(result.error)throw result.error;
     if(mode==="signup"&&!result.data.session){$("authMessage").style.color="var(--green)";$("authMessage").textContent="Akun dibuat. Periksa email untuk konfirmasi, lalu masuk.";return;}
     if(result.data.user){await enterApp(result.data.user);}
@@ -91,21 +91,21 @@ async function enterApp(user){
   showDashboard(user);setStatus("Tersinkronisasi",true);
   $("transactionDate").value=new Date().toISOString().slice(0,10);
   await loadBudgets();await loadTransactions();
-  if(channel)await supabase.removeChannel(channel);
-  channel=supabase.channel("user-transactions").on("postgres_changes",{event:"*",schema:"public",table:"transactions",filter:`user_id=eq.${user.id}`},()=>loadTransactions()).subscribe();
+  if(channel)await supabaseClient.removeChannel(channel);
+  channel=supabaseClient.channel("user-transactions").on("postgres_changes",{event:"*",schema:"public",table:"transactions",filter:`user_id=eq.${user.id}`},()=>loadTransactions()).subscribe();
 }
 async function addTransaction(e){
   e.preventDefault();$("transactionMessage").textContent="";
-  const {data:{user}}=await supabase.auth.getUser();
+  const {data:{user}}=await supabaseClient.auth.getUser();
   const payload={user_id:user.id,type:$("type").value,amount:Number($("amount").value),category:$("category").value,note:$("note").value.trim(),transaction_date:$("transactionDate").value};
-  const {error}=await supabase.from("transactions").insert(payload);
+  const {error}=await supabaseClient.from("transactions").insert(payload);
   if(error){$("transactionMessage").textContent=error.message;return;}
   $("amount").value="";$("note").value="";$("transactionMessage").style.color="var(--green)";$("transactionMessage").textContent="Transaksi berhasil disimpan.";
   await loadTransactions();
 }
 async function deleteTransaction(id){
   if(!confirm("Hapus transaksi ini?"))return;
-  const {error}=await supabase.from("transactions").delete().eq("id",id);
+  const {error}=await supabaseClient.from("transactions").delete().eq("id",id);
   if(error){alert("Tidak dapat menghapus: "+error.message);return;}
   await loadTransactions();
 }
@@ -124,12 +124,12 @@ async function init(){
   $("transactionRows").addEventListener("click",e=>{const id=e.target.dataset.delete;if(id)deleteTransaction(id);});
   $("budgetForm").addEventListener("submit",async e=>{if(e.submitter?.value==="save"){e.preventDefault();await saveBudgets();}});
   $("budgetInputs").addEventListener("input",()=>{const total=[...$("budgetInputs").querySelectorAll("input")].reduce((s,x)=>s+(Number(x.value)||0),0);$("dialogBudgetSum").textContent=rupiah(total);});
-  $("logoutBtn").addEventListener("click",async()=>{if(channel)await supabase.removeChannel(channel);await supabase.auth.signOut();transactions=[];showAuth();setStatus("Keluar");});
+  $("logoutBtn").addEventListener("click",async()=>{if(channel)await supabaseClient.removeChannel(channel);await supabaseClient.auth.signOut();transactions=[];showAuth();setStatus("Keluar");});
   if(!SUPABASE_URL.startsWith("https://")||SUPABASE_ANON_KEY.startsWith("ISI_")){setStatus("Menunggu konfigurasi");$("authMessage").textContent="Hubungkan aplikasi ke Supabase terlebih dahulu (lihat README).";return;}
-  supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-  const {data:{session}}=await supabase.auth.getSession();
+  supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+  const {data:{session}}=await supabaseClient.auth.getSession();
   if(session)await enterApp(session.user);else{showAuth();setStatus("Siap masuk");}
-  supabase.auth.onAuthStateChange(async(event,session)=>{if(event==="SIGNED_IN"&&session)await enterApp(session.user);});
+  supabaseClient.auth.onAuthStateChange(async(event,session)=>{if(event==="SIGNED_IN"&&session)await enterApp(session.user);});
 }
 if("serviceWorker" in navigator && location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.warn));
 init();
