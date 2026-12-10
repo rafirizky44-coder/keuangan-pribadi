@@ -272,3 +272,11 @@
 .budget-edit-item { min-width:0; }
 .budget-edit-item p { margin:5px 0 12px; color:var(--muted); font-size:10px; line-height:1.45; }
 @media(max-width:560px) { .budget-item-heading { gap:8px; } .budget-item-heading span { font-size:12px; } .budget-description { font-size:10px; } }
+
+/* Rincian penggunaan setiap kelompok anggaran */
+.budget-description { margin:8px 0 10px; color:var(--muted); font-size:11px; line-height:1.55; }
+.budget-description-title, .budget-editor-notes strong { display:block; margin-bottom:4px; color:var(--text); font-weight:600; }
+.budget-description ul, .budget-editor-notes ul { margin:0; padding-left:18px; }
+.budget-description li, .budget-editor-notes li { margin:2px 0; }
+.budget-editor-notes { margin:8px 0 2px; color:var(--muted); font-size:11px; line-height:1.5; }
+@media(max-width:560px) { .budget-description,.budget-editor-notes { font-size:10px; } }
