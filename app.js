@@ -201,6 +201,22 @@ function renderDashboardInsights(monthList){
     }
   }
 }
+function renderBudgets(){
+  const total=budgets.reduce((sum,item)=>sum+Number(item.amount||0),0);
+
+  const getBudget=name=>Number(budgets.find(item=>item.name===name)?.amount||0);
+  const saving=getBudget("Tabungan")+getBudget("Dana darurat");
+  const debt=getBudget("Kewajiban fleksibel");
+  const remaining=MONTHLY_INCOME-total;
+
+  const percent=value=>(value/MONTHLY_INCOME*100).toLocaleString("id-ID",{
+    minimumFractionDigits:2,
+    maximumFractionDigits:2
+  })+"%";
+
+  $("budgetSum").textContent=rupiah(total);
+  $("budgetTotal").textContent=rupiah(total);
+  $("incomeBudget").textContent=rupiah(MONTHLY_INCOME);
   $("allocatedBudget").textContent=rupiah(total);
   $("remainingBudget").textContent=rupiah(remaining);
   $("savingRatio").textContent=percent(saving);
