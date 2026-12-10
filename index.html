@@ -133,7 +133,74 @@
             <table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Kategori</th><th>Catatan</th><th class="align-right">Nominal</th><th></th></tr></thead><tbody id="transactionRows"><tr><td colspan="6" class="empty">Belum ada transaksi.</td></tr></tbody></table>
           </div>
         </section>
-        <p class="footer-note">Tahap 1 · Akun, pencatatan transaksi, dan ringkasan dasar. Fitur lanjutan akan ditambahkan bertahap.</p>
+        <section class="panel hidden" data-page="debt">
+          <div class="panel-heading">
+            <div>
+              <h2>Kewajiban Saya</h2>
+              <p>Pantau sisa kewajiban dan progres pelunasan.</p>
+            </div>
+          </div>
+
+          <div class="debt-summary">
+            <article class="summary-card">
+              <span>Total kewajiban awal</span>
+              <strong id="debtInitial">Rp0</strong>
+            </article>
+            <article class="summary-card">
+              <span>Total sudah dibayar</span>
+              <strong id="debtPaid">Rp0</strong>
+            </article>
+            <article class="summary-card">
+              <span>Sisa kewajiban</span>
+              <strong id="debtRemaining">Rp0</strong>
+            </article>
+            <article class="summary-card">
+              <span>Progres pelunasan</span>
+              <strong id="debtProgress">0%</strong>
+            </article>
+          </div>
+
+          <div class="panel-section">
+            <h3>Data Kewajiban</h3>
+            <label for="debtName">Nama kewajiban</label>
+            <input id="debtName" type="text" value="Kewajiban fleksibel">
+
+            <label for="debtAmount">Total kewajiban awal (Rp)</label>
+            <input id="debtAmount" type="number" min="1" step="1000" placeholder="Masukkan total kewajiban">
+
+            <label for="debtTarget">Target pembayaran bulanan (Rp)</label>
+            <input id="debtTarget" type="number" min="0" step="1000" value="350000">
+
+            <button id="saveDebtButton" class="button button-primary" type="button">
+              Simpan Kewajiban
+            </button>
+          </div>
+
+          <div class="panel-section">
+            <h3>Catat Pembayaran</h3>
+            <label for="debtPaymentAmount">Nominal pembayaran (Rp)</label>
+            <input id="debtPaymentAmount" type="number" min="1" step="1000" placeholder="Masukkan nominal">
+
+            <label for="debtPaymentDate">Tanggal pembayaran</label>
+            <input id="debtPaymentDate" type="date">
+
+            <label for="debtPaymentNotes">Keterangan</label>
+            <input id="debtPaymentNotes" type="text" placeholder="Contoh: Pembayaran bulanan">
+
+            <button id="addDebtPaymentButton" class="button button-primary" type="button">
+              Simpan Pembayaran
+            </button>
+          </div>
+
+          <div class="panel-section">
+            <h3>Riwayat Pembayaran</h3>
+            <div id="debtPaymentHistory">
+              <p>Belum ada riwayat pembayaran.</p>
+            </div>
+          </div>
+        </section>
+
+        <p class="footer-note">Kelola transaksi, anggaran, dan kewajiban dalam satu aplikasi.</p>
       </section>
     </main>
   </div>
