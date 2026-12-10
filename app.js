@@ -137,24 +137,70 @@ function render(){
     </tr>`).join(""):`<tr><td colspan="6" class="empty">Belum ada transaksi pada periode ini.</td></tr>`;
 
   renderBudgets();
+  renderDashboardInsights(list);
 }
 
-function renderBudgets(){
-  const total=budgets.reduce((sum,item)=>sum+Number(item.amount||0),0);
+function renderDashboardInsights(monthList){
+  const expenseByCategory = {};
+  monthList.filter(t=>t.type==="expense").forEach(t=>{
+    const category=String(t.category||"Lainnya");
+    expenseByCategory[category]=(expenseByCategory[category]||0)+Number(t.amount||0);
+  });
 
-  const getBudget=name=>Number(budgets.find(item=>item.name===name)?.amount||0);
-  const saving=getBudget("Tabungan")+getBudget("Dana darurat");
-  const debt=getBudget("Kewajiban fleksibel");
-  const remaining=MONTHLY_INCOME-total;
+  const palette=["#315b91","#27a18a","#e5a34b","#8b78bd","#d16b75","#5d91a8","#8a9a5b","#9a7b62","#607d9b","#c18b45","#7b8794","#b06b9c"];
+  const totalBudget=budgets.reduce((sum,item)=>sum+Number(item.amount||0),0);
+  let cumulative=0;
+  const segments=budgets.filter(item=>Number(item.amount||0)>0).map((item,index)=>{
+    const amount=Number(item.amount||0);
+    const start=totalBudget?cumulative/totalBudget*100:0;
+    cumulative+=amount;
+    const end=totalBudget?cumulative/totalBudget*100:0;
+    return `${palette[index%palette.length]} ${start}% ${end}%`;
+  });
+  const donut=$("allocationDonut");
+  const legend=$("allocationLegend");
+  const center=$("allocationCenter");
+  if(donut&&legend&&center){
+    donut.style.background=totalBudget?`conic-gradient(${segments.join(",")})`:"conic-gradient(#e7eaf0 0% 100%)";
+    center.textContent=rupiah(totalBudget);
+    legend.innerHTML=budgets.map((item,index)=>{
+      const amount=Number(item.amount||0);
+      const share=totalBudget?amount/totalBudget*100:0;
+      return `<div class="chart-legend-item">
+        <span class="chart-legend-dot" style="background:${palette[index%palette.length]}"></span>
+        <span class="chart-legend-name">${escapeHtml(item.name)}</span>
+        <strong>${rupiah(amount)}</strong>
+        <small>${share.toLocaleString("id-ID",{maximumFractionDigits:1})}%</small>
+      </div>`;
+    }).join("");
+  }
 
-  const percent=value=>(value/MONTHLY_INCOME*100).toLocaleString("id-ID",{
-    minimumFractionDigits:2,
-    maximumFractionDigits:2
-  })+"%";
+  const warningBox=$("budgetAlerts");
+  if(warningBox){
+    const alerts=budgets.map(item=>{
+      const limit=Number(item.amount||0);
+      const actual=Number(expenseByCategory[item.name]||0);
+      if(limit<=0||actual<limit*0.8)return null;
+      const percent=actual/limit*100;
+      const exceeded=actual>=limit;
+      return {name:item.name,limit,actual,percent,exceeded,difference:Math.abs(actual-limit)};
+    }).filter(Boolean).sort((a,b)=>b.percent-a.percent);
 
-  $("budgetSum").textContent=rupiah(total);
-  $("budgetTotal").textContent=rupiah(total);
-  $("incomeBudget").textContent=rupiah(MONTHLY_INCOME);
+    if(!alerts.length){
+      warningBox.innerHTML=`<div class="alert-empty"><span class="alert-icon">✓</span><span>Semua kategori masih dalam batas aman.</span></div>`;
+    }else{
+      warningBox.innerHTML=alerts.map(item=>`
+        <div class="budget-alert ${item.exceeded?"is-exceeded":"is-warning"}">
+          <span class="alert-icon">${item.exceeded?"!":"△"}</span>
+          <div class="alert-content">
+            <strong>${escapeHtml(item.name)} — ${item.exceeded?"Anggaran terlampaui":"Hampir mencapai batas"}</strong>
+            <span>Realisasi ${rupiah(item.actual)} dari ${rupiah(item.limit)} (${item.percent.toLocaleString("id-ID",{maximumFractionDigits:1})}%).</span>
+            ${item.exceeded?`<small>Melebihi anggaran ${rupiah(item.difference)}.</small>`:`<small>Sisa anggaran ${rupiah(item.difference)}.</small>`}
+          </div>
+        </div>`).join("");
+    }
+  }
+}
   $("allocatedBudget").textContent=rupiah(total);
   $("remainingBudget").textContent=rupiah(remaining);
   $("savingRatio").textContent=percent(saving);
@@ -375,7 +421,7 @@ function openBudgetEditor(){
 }
 
 async function saveBudgets(){
-  const items=budgets.map((b,i)=>({...b,amount:Math.max(0,Number($(`budget-${i}`).value)||0)}));
+    const items=budgets.map((b,i)=>({...b,amount:Math.max(0,Number($(`budget-${i}`).value)||0)}));
   const total=items.reduce((s,b)=>s+b.amount,0);
   const {data:{user}}=await supabaseClient.auth.getUser();
 
@@ -480,7 +526,6 @@ async function addTransaction(e){
 
   await loadTransactions();
 }
-
 async function deleteTransaction(id){
   if(!confirm("Hapus transaksi ini?"))return;
 
