@@ -57,8 +57,21 @@
           <div><span class="eyebrow">RINGKASAN KEUANGAN</span><h1>Dashboard</h1><p id="welcomeEmail" class="muted"></p></div>
           <div class="month-control"><label for="monthPicker">Periode</label><input id="monthPicker" type="month"></div>
         </div>
-
-        <section class="summary-grid">
+<nav class="app-navigation">
+  <button class="nav-item active" data-page="dashboard">
+    <span>Dashboard</span>
+  </button>
+  <button class="nav-item" data-page="transactions">
+    <span>Transaksi</span>
+  </button>
+  <button class="nav-item" data-page="budget">
+    <span>Anggaran</span>
+  </button>
+  <button class="nav-item" data-page="debt">
+    <span>Kewajiban</span>
+  </button>
+</nav>
+        <section class="summary-grid" data-page="dashboard">
           <article class="summary-card summary-main"><span>Total pemasukan</span><strong id="incomeTotal">Rp0</strong><small>Periode terpilih</small></article>
           <article class="summary-card"><span>Total pengeluaran</span><strong id="expenseTotal">Rp0</strong><small>Periode terpilih</small></article>
           <article class="summary-card"><span>Selisih kas</span><strong id="balanceTotal">Rp0</strong><small>Pemasukan dikurangi pengeluaran</small></article>
@@ -66,7 +79,7 @@
         </section>
 
         <div class="content-grid">
-          <section class="panel">
+          <section class="panel" data-page="transactions">
             <div class="panel-heading"><div><h2>Tambah transaksi</h2><p>Catat pemasukan atau pengeluaran</p></div></div>
             <form id="transactionForm" class="transaction-form">
               <div class="field-row">
@@ -81,7 +94,7 @@
             </form>
           </section>
 
-          <section class="panel">
+          <section class="panel" data-page="budget">
             <div class="panel-heading"><div><h2>Anggaran awal</h2><p>Alokasi bulanan yang dapat disesuaikan</p></div><button id="editBudgetBtn" class="button button-outline">Ubah</button></div>
             <div id="budgetList" class="budget-list"></div>
             <div class="budget-footer"><span>Total alokasi</span><strong id="budgetSum">Rp2.513.300</strong></div>
@@ -114,7 +127,7 @@
           </section>
         </div>
 
-        <section class="panel transactions-panel">
+        <section class="panel transactions-panel" data-page="transactions">
           <div class="panel-heading"><div><h2>Transaksi terbaru</h2><p>Data tersimpan pada akun Anda</p></div><button id="refreshBtn" class="button button-outline">Muat ulang</button></div>
           <div class="table-wrap">
             <table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Kategori</th><th>Catatan</th><th class="align-right">Nominal</th><th></th></tr></thead><tbody id="transactionRows"><tr><td colspan="6" class="empty">Belum ada transaksi.</td></tr></tbody></table>
