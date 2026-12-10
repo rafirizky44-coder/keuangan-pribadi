@@ -81,7 +81,7 @@
         <section class="dashboard-insights" data-page="dashboard">
           <div class="panel chart-panel">
             <div class="panel-heading">
-              <div><h2>Alokasi Dana Bulanan</h2><p>Distribusi anggaran berdasarkan kategori</p></div>
+              <div><h2>Alokasi Dana Bulanan</h2><p>Lima kelompok pengelolaan pendapatan</p></div>
             </div>
             <div class="allocation-layout">
               <div class="allocation-donut-wrap">
@@ -122,7 +122,7 @@
           </section>
 
           <section class="panel" data-page="budget">
-            <div class="panel-heading"><div><h2>Anggaran awal</h2><p>Alokasi bulanan yang dapat disesuaikan</p></div><button id="editBudgetBtn" class="button button-outline">Ubah</button></div>
+            <div class="panel-heading"><div><h2>Rencana anggaran bulanan</h2><p>Nominal, persentase, dan tujuan setiap alokasi</p></div><button id="editBudgetBtn" class="button button-outline">Ubah</button></div>
             <div id="budgetList" class="budget-list"></div>
             <div class="budget-footer"><span>Total alokasi</span><strong id="budgetSum">Rp2.513.300</strong></div>
             <div class="budget-evaluation">
@@ -140,7 +140,7 @@
               <strong id="remainingBudget">Rp0</strong>
             </div>
             <div class="evaluation-row">
-              <span>Rasio tabungan</span>
+              <span>Rasio tabungan dan dana darurat</span>
               <strong id="savingRatio">9,95%</strong>
             </div>
             <div class="evaluation-row">
@@ -239,7 +239,7 @@
 
   <dialog id="budgetDialog" class="budget-dialog">
     <form method="dialog" id="budgetForm">
-      <div class="panel-heading"><div><h2>Atur anggaran bulanan</h2><p>Masukkan nominal untuk setiap kategori</p></div><button class="icon-button" value="cancel" aria-label="Tutup">×</button></div>
+      <div class="panel-heading"><div><h2>Atur anggaran bulanan</h2><p>Sesuaikan nominal setiap kelompok; catatan kebutuhan menjadi panduan</p></div><button class="icon-button" value="cancel" aria-label="Tutup">×</button></div>
       <div id="budgetInputs" class="budget-inputs"></div>
       <div class="dialog-total"><span>Total anggaran</span><strong id="dialogBudgetSum">Rp0</strong></div>
       <button id="saveBudgetBtn" class="button button-primary full" value="save" type="submit">Simpan anggaran</button>
