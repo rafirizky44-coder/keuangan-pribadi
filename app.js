@@ -2,19 +2,40 @@
 const SUPABASE_URL = "https://bjyhnkrlgsbkggizkkgy.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_ELsUCnG-nCBEfcBtTIdTmw_7JotSLfD";
 
-const DEFAULT_BUDGETS = [
-  ["Pengeluaran pasangan",500000],["Makan",700000],["Bensin",350000],
-  ["Internet",65000],["Pakan hewan",150000],["Kewajiban fleksibel",350000],
-  ["Tabungan",150000],["Dana darurat",100000],["Kebutuhan pribadi",50000],
-  ["Admin bank dan parkir",50000],["Infak",20000],["Cadangan fleksibel",28300]
-];
-const EXPENSE_CATEGORIES = DEFAULT_BUDGETS.map(x=>x[0]);
 const MONTHLY_INCOME = 2513300;
+
+// Rancangan anggaran: 50% kebutuhan, 10% fleksibel, 15% kewajiban,
+// 20% tabungan/dana darurat, dan 5% cadangan.
+const DEFAULT_BUDGETS = [
+  {
+    name:"Kebutuhan hidup", amount:1256650, percentage:50,
+    description:"Makan dan minum, transportasi, tempat tinggal dan utilitas, komunikasi/internet, kesehatan, serta kebutuhan rumah tangga dan kebutuhan dasar lainnya."
+  },
+  {
+    name:"Keinginan dan fleksibel", amount:251330, percentage:10,
+    description:"Hiburan, jajan di luar kebutuhan pokok, belanja pribadi, rekreasi, hadiah, dan kegiatan sosial yang tidak wajib. Gunakan sesuai prioritas, bukan harus dihabiskan."
+  },
+  {
+    name:"Kewajiban", amount:376995, percentage:15,
+    description:"Pembayaran utang, cicilan, angsuran, atau komitmen keuangan yang sudah disepakati. Dahulukan jumlah minimum yang wajib dibayar; tambahan pembayaran bersifat opsional."
+  },
+  {
+    name:"Tabungan dan dana darurat", amount:502660, percentage:20,
+    description:"Disarankan dibagi menjadi dana darurat 12% (Rp301.596) dan tabungan tujuan 8% (Rp201.064), misalnya tujuan jangka menengah atau panjang."
+  },
+  {
+    name:"Cadangan", amount:125665, percentage:5,
+    description:"Biaya tidak rutin atau kejadian kecil yang sulit diprediksi, seperti administrasi, perawatan/perbaikan, obat, dan kebutuhan mendadak. Sisa dana dibawa ke bulan berikutnya."
+  }
+];
+
+const EXPENSE_CATEGORIES = DEFAULT_BUDGETS.map(item=>item.name);
 const INCOME_CATEGORIES = ["Gaji","Pendapatan tambahan","Pengembalian dana","Pemasukan lainnya"];
 const $ = id => document.getElementById(id);
 const rupiah = n => new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n)||0);
+const cloneDefaultBudgets = () => DEFAULT_BUDGETS.map(item=>({...item}));
 
-let supabaseClient = null, mode = "login", transactions = [], budgets = DEFAULT_BUDGETS.map(([name,amount])=>({name,amount}));
+let supabaseClient = null, mode = "login", transactions = [], budgets = cloneDefaultBudgets();
 let channel = null;
 let debtAccount = null;
 let debtPayments = [];
@@ -108,8 +129,15 @@ async function loadBudgets(){
     return;
   }
 
-  if(data&&Array.isArray(data.items))budgets=data.items;
-  else budgets=DEFAULT_BUDGETS.map(([name,amount])=>({name,amount}));
+  if(data&&Array.isArray(data.items)){
+    const savedItems=data.items;
+    const newNames=DEFAULT_BUDGETS.map(item=>item.name);
+    const hasNewStructure=newNames.every(name=>savedItems.some(item=>item.name===name));
+    // Migrasi otomatis dari struktur kategori lama ke lima alokasi utama.
+    budgets=hasNewStructure
+      ?DEFAULT_BUDGETS.map(def=>({...def,...(savedItems.find(item=>item.name===def.name)||{}) ,description:def.description,percentage:def.percentage}))
+      :cloneDefaultBudgets();
+  }else budgets=cloneDefaultBudgets();
 
   renderBudgets();
 }
@@ -205,8 +233,8 @@ function renderBudgets(){
   const total=budgets.reduce((sum,item)=>sum+Number(item.amount||0),0);
 
   const getBudget=name=>Number(budgets.find(item=>item.name===name)?.amount||0);
-  const saving=getBudget("Tabungan")+getBudget("Dana darurat");
-  const debt=getBudget("Kewajiban fleksibel");
+  const saving=getBudget("Tabungan dan dana darurat");
+  const debt=getBudget("Kewajiban");
   const remaining=MONTHLY_INCOME-total;
 
   const percent=value=>(value/MONTHLY_INCOME*100).toLocaleString("id-ID",{
@@ -240,15 +268,19 @@ function renderBudgets(){
     const share=total?amount/total*100:0;
 
     return `
-      <div class="budget-item">
-        <span>${escapeHtml(item.name)}</span>
-        <strong>${rupiah(amount)}<small>${percent(amount)}</small></strong>
+      <article class="budget-item">
+        <div class="budget-item-heading">
+          <span>${escapeHtml(item.name)}</span>
+          <strong>${rupiah(amount)}<small>${percent(amount)}</small></strong>
+        </div>
+        <p class="budget-description">${escapeHtml(item.description||"Alokasi sesuai kebutuhan dalam kelompok ini.")}</p>
         <div class="budget-track">
           <i style="width:${total?Math.max(1,share):0}%"></i>
         </div>
-      </div>`;
+      </article>`;
   }).join("");
 }
+
 async function loadDebt(){
   if(!supabaseClient)return;
 
@@ -427,9 +459,10 @@ async function addDebtPayment(){
 
 function openBudgetEditor(){
   $("budgetInputs").innerHTML=budgets.map((b,i)=>`
-    <div>
+    <div class="budget-edit-item">
       <label for="budget-${i}">${escapeHtml(b.name)}</label>
       <input id="budget-${i}" data-budget-index="${i}" type="number" min="0" step="100" value="${Number(b.amount)}">
+      <p>${escapeHtml(b.description||"")}</p>
     </div>`).join("");
 
   $("dialogBudgetSum").textContent=rupiah(budgets.reduce((s,b)=>s+Number(b.amount),0));
@@ -437,7 +470,7 @@ function openBudgetEditor(){
 }
 
 async function saveBudgets(){
-    const items=budgets.map((b,i)=>({...b,amount:Math.max(0,Number($(`budget-${i}`).value)||0)}));
+  const items=budgets.map((b,i)=>({...b,amount:Math.max(0,Number($(`budget-${i}`).value)||0)}));
   const total=items.reduce((s,b)=>s+b.amount,0);
   const {data:{user}}=await supabaseClient.auth.getUser();
 
@@ -458,6 +491,7 @@ async function saveBudgets(){
   $("budgetDialog").close();
   return true;
 }
+
 async function handleAuth(event){
   event.preventDefault();
   $("authMessage").textContent="";
@@ -488,7 +522,6 @@ async function handleAuth(event){
     $("authSubmit").disabled=false;
   }
 }
-
 async function enterApp(user){
   showDashboard(user);
   setStatus("Tersinkronisasi",true);
@@ -542,6 +575,7 @@ async function addTransaction(e){
 
   await loadTransactions();
 }
+
 async function deleteTransaction(id){
   if(!confirm("Hapus transaksi ini?"))return;
 
