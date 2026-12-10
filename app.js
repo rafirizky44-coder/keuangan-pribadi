@@ -9,23 +9,23 @@ const MONTHLY_INCOME = 2513300;
 const DEFAULT_BUDGETS = [
   {
     name:"Kebutuhan hidup", amount:1256650, percentage:50,
-    description:"Makan dan minum, transportasi, tempat tinggal dan utilitas, komunikasi/internet, kesehatan, serta kebutuhan rumah tangga dan kebutuhan dasar lainnya."
+    description:["Makan dan minum serta belanja bahan makanan.","Bensin, transportasi umum, dan ongkos perjalanan rutin.","Pulsa, paket data, dan internet.","Tempat tinggal, listrik, air, dan utilitas (jika ada).","Obat, pemeriksaan kesehatan, dan kebutuhan rumah tangga pokok."]
   },
   {
     name:"Keinginan dan fleksibel", amount:251330, percentage:10,
-    description:"Hiburan, jajan di luar kebutuhan pokok, belanja pribadi, rekreasi, hadiah, dan kegiatan sosial yang tidak wajib. Gunakan sesuai prioritas, bukan harus dihabiskan."
+    description:["Jajan, kopi, camilan, dan makan di luar kebutuhan rutin.","Hiburan, langganan aplikasi, dan rekreasi.","Belanja pribadi nonpokok, hobi, dan aksesori.","Hadiah serta kegiatan sosial yang tidak wajib.","Tidak harus dihabiskan; sisa dana dapat dialihkan ke tabungan."]
   },
   {
     name:"Kewajiban", amount:376995, percentage:15,
-    description:"Pembayaran utang, cicilan, angsuran, atau komitmen keuangan yang sudah disepakati. Dahulukan jumlah minimum yang wajib dibayar; tambahan pembayaran bersifat opsional."
+    description:["Pembayaran utang, cicilan, dan angsuran.","Kewajiban kepada keluarga atau pihak lain yang telah disepakati.","Pembayaran minimum yang memiliki tanggal jatuh tempo.","Pelunasan kewajiban fleksibel secara bertahap sesuai kemampuan.","Utamakan kewajiban wajib; jangan mengambil dana darurat untuk pembayaran tambahan."]
   },
   {
     name:"Tabungan dan dana darurat", amount:502660, percentage:20,
-    description:"Disarankan dibagi menjadi dana darurat 12% (Rp301.596) dan tabungan tujuan 8% (Rp201.064), misalnya tujuan jangka menengah atau panjang."
+    description:["Dana darurat: 12% pendapatan atau Rp301.596 per bulan.","Tabungan tujuan: 8% pendapatan atau Rp201.064 per bulan.","Persiapan pernikahan dan tujuan keuangan jangka menengah.","Tabungan untuk kebutuhan besar yang direncanakan.","Dana darurat dipakai untuk keadaan mendesak, bukan belanja rutin."]
   },
   {
     name:"Cadangan", amount:125665, percentage:5,
-    description:"Biaya tidak rutin atau kejadian kecil yang sulit diprediksi, seperti administrasi, perawatan/perbaikan, obat, dan kebutuhan mendadak. Sisa dana dibawa ke bulan berikutnya."
+    description:["Administrasi bank dan biaya transaksi.","Parkir dan pengeluaran kecil yang tidak rutin.","Servis atau perbaikan kendaraan dan barang.","Obat atau kebutuhan mendadak berskala kecil.","Pengeluaran tak terduga yang belum tercakup kategori lain.","Jika tidak terpakai, akumulasikan untuk bulan berikutnya."]
   }
 ];
 
@@ -273,7 +273,10 @@ function renderBudgets(){
           <span>${escapeHtml(item.name)}</span>
           <strong>${rupiah(amount)}<small>${percent(amount)}</small></strong>
         </div>
-        <p class="budget-description">${escapeHtml(item.description||"Alokasi sesuai kebutuhan dalam kelompok ini.")}</p>
+        <div class="budget-description">
+          <span class="budget-description-title">Mencakup:</span>
+          <ul>${(Array.isArray(item.description)?item.description:[item.description||"Alokasi sesuai kebutuhan dalam kelompok ini."]).map(note=>`<li>${escapeHtml(note)}</li>`).join("")}</ul>
+        </div>
         <div class="budget-track">
           <i style="width:${total?Math.max(1,share):0}%"></i>
         </div>
@@ -462,7 +465,10 @@ function openBudgetEditor(){
     <div class="budget-edit-item">
       <label for="budget-${i}">${escapeHtml(b.name)}</label>
       <input id="budget-${i}" data-budget-index="${i}" type="number" min="0" step="100" value="${Number(b.amount)}">
-      <p>${escapeHtml(b.description||"")}</p>
+      <div class="budget-editor-notes">
+        <strong>Catatan penggunaan:</strong>
+        <ul>${(Array.isArray(b.description)?b.description:[b.description||""]).map(note=>`<li>${escapeHtml(note)}</li>`).join("")}</ul>
+      </div>
     </div>`).join("");
 
   $("dialogBudgetSum").textContent=rupiah(budgets.reduce((s,b)=>s+Number(b.amount),0));
@@ -491,7 +497,6 @@ async function saveBudgets(){
   $("budgetDialog").close();
   return true;
 }
-
 async function handleAuth(event){
   event.preventDefault();
   $("authMessage").textContent="";
@@ -522,6 +527,7 @@ async function handleAuth(event){
     $("authSubmit").disabled=false;
   }
 }
+
 async function enterApp(user){
   showDashboard(user);
   setStatus("Tersinkronisasi",true);
