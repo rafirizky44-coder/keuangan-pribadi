@@ -78,6 +78,33 @@
           <article class="summary-card"><span>Anggaran bulanan</span><strong id="budgetTotal">Rp2.513.300</strong><small>Anggaran awal, dapat diubah</small></article>
         </section>
 
+        <section class="dashboard-insights" data-page="dashboard">
+          <div class="panel chart-panel">
+            <div class="panel-heading">
+              <div><h2>Alokasi Dana Bulanan</h2><p>Distribusi anggaran berdasarkan kategori</p></div>
+            </div>
+            <div class="allocation-layout">
+              <div class="allocation-donut-wrap">
+                <div id="allocationDonut" class="allocation-donut">
+                  <div class="allocation-donut-hole">
+                    <small>Total anggaran</small>
+                    <strong id="allocationCenter">Rp0</strong>
+                  </div>
+                </div>
+              </div>
+              <div id="allocationLegend" class="allocation-legend"></div>
+            </div>
+          </div>
+          <div class="panel alerts-panel">
+            <div class="panel-heading">
+              <div><h2>Peringatan Anggaran</h2><p>Pemantauan realisasi pengeluaran bulan terpilih</p></div>
+            </div>
+            <div id="budgetAlerts" class="budget-alerts">
+              <div class="alert-empty">Belum ada data pengeluaran.</div>
+            </div>
+          </div>
+        </section>
+
         <div class="content-grid">
           <section class="panel" data-page="transactions">
             <div class="panel-heading"><div><h2>Tambah transaksi</h2><p>Catat pemasukan atau pengeluaran</p></div></div>
