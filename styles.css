@@ -259,3 +259,16 @@
 .alert-content small { font-weight:700; }
 @media(max-width:850px) { .dashboard-insights { grid-template-columns:1fr; } }
 @media(max-width:560px) { .allocation-layout { grid-template-columns:1fr; } .allocation-donut { width:170px; height:170px; } .allocation-legend { max-height:220px; } }
+
+
+/* Rincian tujuan setiap kelompok alokasi */
+.budget-item { display:block; padding:13px 0; border-bottom:1px solid var(--line); }
+.budget-item:last-child { border-bottom:0; }
+.budget-item-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.budget-item-heading span { color:var(--ink); font-size:13px; font-weight:700; }
+.budget-item-heading strong { white-space:nowrap; font-size:12px; text-align:right; }
+.budget-item-heading strong small { display:block; margin-top:3px; color:var(--muted); font-size:10px; font-weight:500; }
+.budget-description { margin:7px 0 9px; color:var(--muted); font-size:11px; line-height:1.55; }
+.budget-edit-item { min-width:0; }
+.budget-edit-item p { margin:5px 0 12px; color:var(--muted); font-size:10px; line-height:1.45; }
+@media(max-width:560px) { .budget-item-heading { gap:8px; } .budget-item-heading span { font-size:12px; } .budget-description { font-size:10px; } }
