@@ -44,11 +44,11 @@ async function loadBudgets(){
 }
 function render(){
   const list=monthTransactions();
-  const income=list.filter(t=>t.type==="income").reduce((s,t)=>s+Number(t.amount),0);
-  const expense=list.filter(t=>t.type==="expense").reduce((s,t)=>s+Number(t.amount),0);
+  const income=list.filter(t=>t.type==="income").reduce((s,t)=>s+(t.amount),0);
+  const expense=list.filter(t=>t.type==="expense").reduce((s,t)=>s+(t.amount),0);
   $("incomeTotal").textContent=rupiah(income);$("expenseTotal").textContent=rupiah(expense);
   $("balanceTotal").textContent=rupiah(income-expense);
-  $("budgetTotal").textContent=rupiah(budgets.reduce((s,b)=>s+Number(b.amount),0));
+  $("budgetTotal").textContent=rupiah(budgets.reduce((s,b)=>s+(b.amount),0));
   const rows=[...list].sort((a,b)=>new Date(b.transaction_date)-new Date(a.transaction_date));
   $("transactionRows").innerHTML=rows.length?rows.map(t=>`<tr>
     <td>${new Date(t.transaction_date+"T00:00:00").toLocaleDateString("id-ID",{day:"2-digit",month:"short",year:"numeric"})}</td>
@@ -121,7 +121,7 @@ function renderBudgets(){
 }
 
 function openBudgetEditor(){
-  $("budgetInputs").innerHTML=budgets.map((b,i)=>`<div><label for="budget-${i}">${escapeHtml(b.name)}</label><input id="budget-${i}" data-budget-index="${i}" type="number" min="0" step="1000" value="${Number(b.amount)}"></div>`).join("");
+  $("budgetInputs").innerHTML=budgets.map((b,i)=>`<div><label for="budget-${i}">${escapeHtml(b.name)}</label><input id="budget-${i}" data-budget-index="${i}" type="number" min="0" step="100" value="${Number(b.amount)}"></div>`).join("");
   $("dialogBudgetSum").textContent=rupiah(budgets.reduce((s,b)=>s+Number(b.amount),0));
   $("budgetDialog").showModal();
 }
