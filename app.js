@@ -26,26 +26,48 @@ function updateCategoryOptions(){
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function selectedMonth(){return $("monthPicker").value||new Date().toISOString().slice(0,7)}
-function switchPage(page){
-  const target = document.querySelector(`[data-page="${page}"]`);
 
-  // Jangan berpindah jika halaman belum tersedia.
-  if(!target){
-    return;
+function switchPage(page){
+  const target = document.querySelector(
+    `#dashboardView [data-page="${page}"]`
+  );
+
+  if(!target) return;
+
+  document.querySelectorAll(
+    "#dashboardView [data-page]"
+  ).forEach(section => {
+    section.classList.toggle(
+      "hidden",
+      section.dataset.page !== page
+    );
+  });
+
+  const contentGrid = document.querySelector(
+    "#dashboardView .content-grid"
+  );
+
+  if(contentGrid){
+    contentGrid.classList.toggle("hidden", page === "dashboard" || page === "debt");
+    contentGrid.classList.add("single-page");
   }
 
-  document.querySelectorAll("[data-page]").forEach(section => {
-    section.classList.toggle("hidden", section.dataset.page !== page);
-  });
-
   document.querySelectorAll(".nav-item").forEach(button => {
-    const active = button.dataset.page === page;
+    const active = button.dataset.navPage === page;
+
     button.classList.toggle("active", active);
-    button.setAttribute("aria-current", active ? "page" : "false");
+    button.setAttribute(
+      "aria-current",
+      active ? "page" : "false"
+    );
   });
 
-  window.scrollTo({top: 0, behavior: "smooth"});
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
 }
+
 function monthTransactions(){return transactions.filter(t=>String(t.transaction_date).slice(0,7)===selectedMonth())}
 
 async function loadTransactions(){
@@ -188,11 +210,15 @@ async function deleteTransaction(id){
   await loadTransactions();
 }
 async function init(){
-  $("monthPicker").value=new Date().toISOString().slice(0,7); document.querySelectorAll(".nav-item").forEach(button => {
+  $("monthPicker").value = new Date().toISOString().slice(0,7);
+document.querySelectorAll(".nav-item").forEach(button => {
   button.addEventListener("click", () => {
-    switchPage(button.dataset.page);
+    switchPage(button.dataset.navPage);
   });
 });
+
+switchPage("dashboard");
+
 
 switchPage("dashboard");
   $("type").addEventListener("change",updateCategoryOptions);updateCategoryOptions();
