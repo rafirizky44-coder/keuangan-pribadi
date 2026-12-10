@@ -160,37 +160,42 @@
             </article>
           </div>
 
-          <div class="panel-section">
-            <h3>Data Kewajiban</h3>
-            <label for="debtName">Nama kewajiban</label>
-            <input id="debtName" type="text" value="Kewajiban fleksibel">
+         
+<div class="debt-forms-grid">
+  <div class="panel-section">
+    <h3>Data Kewajiban</h3>
 
-            <label for="debtAmount">Total kewajiban awal (Rp)</label>
-            <input id="debtAmount" type="number" min="1" step="1000" placeholder="Masukkan total kewajiban">
+    <label for="debtName">Nama kewajiban</label>
+    <input id="debtName" type="text" value="Kewajiban fleksibel">
 
-            <label for="debtTarget">Target pembayaran bulanan (Rp)</label>
-            <input id="debtTarget" type="number" min="0" step="1000" value="350000">
+    <label for="debtAmount">Total kewajiban awal (Rp)</label>
+    <input id="debtAmount" type="number" min="1" step="1000" placeholder="Masukkan total kewajiban">
 
-            <button id="saveDebtButton" class="button button-primary" type="button">
-              Simpan Kewajiban
-            </button>
-          </div>
+    <label for="debtTarget">Target pembayaran bulanan (Rp)</label>
+    <input id="debtTarget" type="number" min="0" step="1000" value="350000">
 
-          <div class="panel-section">
-            <h3>Catat Pembayaran</h3>
-            <label for="debtPaymentAmount">Nominal pembayaran (Rp)</label>
-            <input id="debtPaymentAmount" type="number" min="1" step="1000" placeholder="Masukkan nominal">
+    <button id="saveDebtButton" class="button button-primary" type="button">
+      Simpan Kewajiban
+    </button>
+  </div>
 
-            <label for="debtPaymentDate">Tanggal pembayaran</label>
-            <input id="debtPaymentDate" type="date">
+  <div class="panel-section">
+    <h3>Catat Pembayaran</h3>
 
-            <label for="debtPaymentNotes">Keterangan</label>
-            <input id="debtPaymentNotes" type="text" placeholder="Contoh: Pembayaran bulanan">
+    <label for="debtPaymentAmount">Nominal pembayaran (Rp)</label>
+    <input id="debtPaymentAmount" type="number" min="1" step="1000" placeholder="Masukkan nominal">
 
-            <button id="addDebtPaymentButton" class="button button-primary" type="button">
-              Simpan Pembayaran
-            </button>
-          </div>
+    <label for="debtPaymentDate">Tanggal pembayaran</label>
+    <input id="debtPaymentDate" type="date">
+
+    <label for="debtPaymentNotes">Keterangan</label>
+    <input id="debtPaymentNotes" type="text" placeholder="Contoh: Pembayaran bulanan">
+
+    <button id="addDebtPaymentButton" class="button button-primary" type="button">
+      Simpan Pembayaran
+    </button>
+  </div>
+</div>
 
           <div class="panel-section">
             <h3>Riwayat Pembayaran</h3>
