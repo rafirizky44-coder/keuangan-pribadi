@@ -26,6 +26,26 @@ function updateCategoryOptions(){
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function selectedMonth(){return $("monthPicker").value||new Date().toISOString().slice(0,7)}
+function switchPage(page){
+  const target = document.querySelector(`[data-page="${page}"]`);
+
+  // Jangan berpindah jika halaman belum tersedia.
+  if(!target){
+    return;
+  }
+
+  document.querySelectorAll("[data-page]").forEach(section => {
+    section.classList.toggle("hidden", section.dataset.page !== page);
+  });
+
+  document.querySelectorAll(".nav-item").forEach(button => {
+    const active = button.dataset.page === page;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-current", active ? "page" : "false");
+  });
+
+  window.scrollTo({top: 0, behavior: "smooth"});
+}
 function monthTransactions(){return transactions.filter(t=>String(t.transaction_date).slice(0,7)===selectedMonth())}
 
 async function loadTransactions(){
@@ -168,7 +188,13 @@ async function deleteTransaction(id){
   await loadTransactions();
 }
 async function init(){
-  $("monthPicker").value=new Date().toISOString().slice(0,7);
+  $("monthPicker").value=new Date().toISOString().slice(0,7); document.querySelectorAll(".nav-item").forEach(button => {
+  button.addEventListener("click", () => {
+    switchPage(button.dataset.page);
+  });
+});
+
+switchPage("dashboard");
   $("type").addEventListener("change",updateCategoryOptions);updateCategoryOptions();
   document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>{
     mode=btn.dataset.mode;document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===btn));
