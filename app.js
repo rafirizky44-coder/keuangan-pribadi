@@ -9,6 +9,7 @@ const DEFAULT_BUDGETS = [
   ["Admin bank dan parkir",50000],["Infak",20000],["Cadangan fleksibel",28300]
 ];
 const EXPENSE_CATEGORIES = DEFAULT_BUDGETS.map(x=>x[0]);
+const MONTHLY_INCOME = 2513300;
 const INCOME_CATEGORIES = ["Gaji","Pendapatan tambahan","Pengembalian dana","Pemasukan lainnya"];
 const $ = id => document.getElementById(id);
 const rupiah = n => new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n)||0);
@@ -57,11 +58,68 @@ function render(){
     <td><button class="delete-btn" data-delete="${t.id}" aria-label="Hapus transaksi">Hapus</button></td></tr>`).join(""):`<tr><td colspan="6" class="empty">Belum ada transaksi pada periode ini.</td></tr>`;
   renderBudgets();
 }
+
 function renderBudgets(){
-  const total=budgets.reduce((s,b)=>s+Number(b.amount||0),0);
-  $("budgetSum").textContent=rupiah(total);$("budgetTotal").textContent=rupiah(total);
-  $("budgetList").innerHTML=budgets.map(b=>`<div class="budget-item"><span>${escapeHtml(b.name)}</span><strong>${rupiah(b.amount)}</strong><div class="budget-track"><i style="width:${total?Math.max(1,Number(b.amount)/total*100):0}%"></i></div></div>`).join("");
+  const total = budgets.reduce(
+    (sum, item) => sum + Number(item.amount || 0), 0
+  );
+
+  const getBudget = name =>
+    Number(budgets.find(item => item.name === name)?.amount || 0);
+
+  const saving = getBudget("Tabungan") + getBudget("Dana darurat");
+  const debt = getBudget("Kewajiban fleksibel");
+  const remaining = MONTHLY_INCOME - total;
+
+  const percent = value =>
+    (value / MONTHLY_INCOME * 100).toLocaleString("id-ID", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }) + "%";
+
+  $("budgetSum").textContent = rupiah(total);
+  $("budgetTotal").textContent = rupiah(total);
+  $("incomeBudget").textContent = rupiah(MONTHLY_INCOME);
+  $("allocatedBudget").textContent = rupiah(total);
+  $("remainingBudget").textContent = rupiah(remaining);
+  $("savingRatio").textContent = percent(saving);
+  $("debtRatio").textContent = percent(debt);
+
+  const health = $("budgetHealth");
+
+  if (remaining < 0) {
+    health.textContent =
+      "Anggaran melebihi pendapatan sebesar " + rupiah(Math.abs(remaining));
+    health.style.color = "var(--red)";
+  } else if (remaining > 0) {
+    health.textContent =
+      "Masih ada " + rupiah(remaining) + " yang belum dialokasikan.";
+    health.style.color = "var(--green)";
+  } else {
+    health.textContent =
+      "Anggaran seimbang: seluruh pendapatan telah dialokasikan.";
+    health.style.color = "var(--green)";
+  }
+
+  $("budgetList").innerHTML = budgets.map(item => {
+    const amount = Number(item.amount || 0);
+    const share = total ? amount / total * 100 : 0;
+
+    return `
+      <div class="budget-item">
+        <span>${escapeHtml(item.name)}</span>
+        <strong>
+          ${rupiah(amount)}
+          <small>${percent(amount)}</small>
+        </strong>
+        <div class="budget-track">
+          <i style="width:${total ? Math.max(1, share) : 0}%"></i>
+        </div>
+      </div>
+    `;
+  }).join("");
 }
+
 function openBudgetEditor(){
   $("budgetInputs").innerHTML=budgets.map((b,i)=>`<div><label for="budget-${i}">${escapeHtml(b.name)}</label><input id="budget-${i}" data-budget-index="${i}" type="number" min="0" step="1000" value="${Number(b.amount)}"></div>`).join("");
   $("dialogBudgetSum").textContent=rupiah(budgets.reduce((s,b)=>s+Number(b.amount),0));
